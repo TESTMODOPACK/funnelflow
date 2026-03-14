@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FunnelFlow — Constructor de Embudos de Ventas</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+
+<!-- ===== SIDEBAR ===== -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <i class="fa-solid fa-filter"></i>
+    <span>FunnelFlow</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="#" class="nav-item active" data-view="dashboard">
+      <i class="fa-solid fa-chart-line"></i><span>Dashboard</span>
+    </a>
+    <a href="#" class="nav-item" data-view="funnels">
+      <i class="fa-solid fa-diagram-project"></i><span>Mis Embudos</span>
+    </a>
+    <a href="#" class="nav-item" data-view="pages">
+      <i class="fa-solid fa-file-code"></i><span>Páginas</span>
+    </a>
+    <a href="#" class="nav-item" data-view="contacts">
+      <i class="fa-solid fa-users"></i><span>Contactos</span>
+    </a>
+    <a href="#" class="nav-item" data-view="analytics">
+      <i class="fa-solid fa-chart-bar"></i><span>Analíticas</span>
+    </a>
+    <a href="#" class="nav-item" data-view="settings">
+      <i class="fa-solid fa-gear"></i><span>Configuración</span>
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-avatar">R</div>
+    <div class="user-info">
+      <span class="user-name">Ricardo</span>
+      <span class="user-plan">Plan Pro</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main class="main" id="main">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <button class="menu-toggle" id="menuToggle"><i class="fa-solid fa-bars"></i></button>
+    <div class="topbar-title" id="topbarTitle">Dashboard</div>
+    <div class="topbar-actions">
+      <button class="btn btn-primary" id="newFunnelBtn">
+        <i class="fa-solid fa-plus"></i> Nuevo Embudo
+      </button>
+      <div class="notification-bell">
+        <i class="fa-solid fa-bell"></i>
+        <span class="badge">3</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== VIEWS ===== -->
+
+  <!-- DASHBOARD VIEW -->
+  <section class="view active" id="view-dashboard">
+    <div class="section-header">
+      <h1>Bienvenido, Ricardo</h1>
+      <p>Aqui tienes un resumen de tus embudos de hoy.</p>
+    </div>
+
+    <!-- STATS CARDS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="fa-solid fa-eye"></i></div>
+        <div class="stat-info">
+          <span class="stat-value" data-target="12847">0</span>
+          <span class="stat-label">Visitas totales</span>
+          <span class="stat-change positive"><i class="fa-solid fa-arrow-up"></i> 14.5% esta semana</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="fa-solid fa-user-plus"></i></div>
+        <div class="stat-info">
+          <span class="stat-value" data-target="1293">0</span>
+          <span class="stat-label">Leads captados</span>
+          <span class="stat-change positive"><i class="fa-solid fa-arrow-up"></i> 8.2% esta semana</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple"><i class="fa-solid fa-money-bill-wave"></i></div>
+        <div class="stat-info">
+          <span class="stat-value" data-target="24580" data-prefix="$">0</span>
+          <span class="stat-label">Ingresos totales</span>
+          <span class="stat-change positive"><i class="fa-solid fa-arrow-up"></i> 22.1% esta semana</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange"><i class="fa-solid fa-percent"></i></div>
+        <div class="stat-info">
+          <span class="stat-value" data-target="10.1" data-suffix="%">0</span>
+          <span class="stat-label">Tasa de conversión</span>
+          <span class="stat-change negative"><i class="fa-solid fa-arrow-down"></i> 1.3% esta semana</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- FUNNEL LIST & CHART ROW -->
+    <div class="dashboard-row">
+      <div class="card chart-card">
+        <div class="card-header">
+          <h3>Rendimiento — últimos 7 días</h3>
+          <div class="chart-legend">
+            <span class="legend-dot blue"></span>Visitas
+            <span class="legend-dot green"></span>Leads
+          </div>
+        </div>
+        <canvas id="perfChart"></canvas>
+      </div>
+
+      <div class="card top-funnels-card">
+        <div class="card-header">
+          <h3>Top Embudos</h3>
+          <a href="#" class="link-sm" data-view="funnels">Ver todos</a>
+        </div>
+        <ul class="funnel-list" id="topFunnelsList"></ul>
+      </div>
+    </div>
+
+    <!-- RECENT CONTACTS -->
+    <div class="card">
+      <div class="card-header">
+        <h3>Leads recientes</h3>
+        <a href="#" class="link-sm" data-view="contacts">Ver todos</a>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr><th>Nombre</th><th>Email</th><th>Embudo</th><th>Estado</th><th>Fecha</th></tr>
+        </thead>
+        <tbody id="recentContactsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- FUNNELS VIEW -->
+  <section class="view" id="view-funnels">
+    <div class="section-header">
+      <h1>Mis Embudos</h1>
+      <p>Crea y gestiona tus embudos de ventas.</p>
+    </div>
+    <div class="funnel-grid" id="funnelGrid"></div>
+  </section>
+
+  <!-- PAGES VIEW -->
+  <section class="view" id="view-pages">
+    <div class="section-header">
+      <h1>Constructor de Página</h1>
+      <p>Selecciona un bloque y arrastralo al lienzo.</p>
+    </div>
+    <div class="builder-wrapper">
+      <!-- Blocks panel -->
+      <aside class="blocks-panel">
+        <h4>Bloques</h4>
+        <div class="block-category">
+          <span>Estructura</span>
+          <div class="block-item" draggable="true" data-type="hero">
+            <i class="fa-solid fa-heading"></i> Hero / Encabezado
+          </div>
+          <div class="block-item" draggable="true" data-type="text">
+            <i class="fa-solid fa-align-left"></i> Texto
+          </div>
+          <div class="block-item" draggable="true" data-type="image">
+            <i class="fa-solid fa-image"></i> Imagen
+          </div>
+          <div class="block-item" draggable="true" data-type="video">
+            <i class="fa-solid fa-play-circle"></i> Video
+          </div>
+        </div>
+        <div class="block-category">
+          <span>Conversión</span>
+          <div class="block-item" draggable="true" data-type="optin">
+            <i class="fa-solid fa-envelope"></i> Formulario opt-in
+          </div>
+          <div class="block-item" draggable="true" data-type="cta">
+            <i class="fa-solid fa-hand-pointer"></i> Botón CTA
+          </div>
+          <div class="block-item" draggable="true" data-type="countdown">
+            <i class="fa-solid fa-clock"></i> Cuenta regresiva
+          </div>
+          <div class="block-item" draggable="true" data-type="order">
+            <i class="fa-solid fa-cart-shopping"></i> Formulario de orden
+          </div>
+        </div>
+        <div class="block-category">
+          <span>Prueba social</span>
+          <div class="block-item" draggable="true" data-type="testimonials">
+            <i class="fa-solid fa-star"></i> Testimonios
+          </div>
+          <div class="block-item" draggable="true" data-type="features">
+            <i class="fa-solid fa-list-check"></i> Características
+          </div>
+          <div class="block-item" draggable="true" data-type="faq">
+            <i class="fa-solid fa-circle-question"></i> Preguntas frecuentes
+          </div>
+        </div>
+      </aside>
+
+      <!-- Canvas -->
+      <div class="canvas-area" id="pageCanvas">
+        <div class="canvas-placeholder" id="canvasPlaceholder">
+          <i class="fa-solid fa-arrow-left"></i>
+          <p>Arrastra bloques aquí para construir tu página</p>
+        </div>
+      </div>
+
+      <!-- Properties panel -->
+      <aside class="props-panel" id="propsPanel">
+        <h4>Propiedades</h4>
+        <p class="props-empty">Selecciona un bloque para editarlo.</p>
+        <div class="props-fields" id="propsFields" style="display:none"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- CONTACTS VIEW -->
+  <section class="view" id="view-contacts">
+    <div class="section-header">
+      <h1>Contactos / Leads</h1>
+      <p>Todos los leads capturados por tus embudos.</p>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <input class="search-input" type="text" placeholder="Buscar contacto..." id="contactSearch" />
+        <button class="btn btn-outline" id="exportContactsBtn"><i class="fa-solid fa-download"></i> Exportar CSV</button>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Embudo</th><th>Estado</th><th>Fecha</th><th>Acciones</th></tr>
+        </thead>
+        <tbody id="contactsBody"></tbody>
+      </table>
+      <div class="pagination" id="contactPagination"></div>
+    </div>
+  </section>
+
+  <!-- ANALYTICS VIEW -->
+  <section class="view" id="view-analytics">
+    <div class="section-header">
+      <h1>Analíticas</h1>
+      <p>Visualiza el rendimiento completo de tus embudos.</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="fa-solid fa-chart-line"></i></div>
+        <div class="stat-info">
+          <span class="stat-value">87.4%</span>
+          <span class="stat-label">Tasa de apertura email</span>
+          <span class="stat-change positive"><i class="fa-solid fa-arrow-up"></i> 5.2%</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="fa-solid fa-mouse-pointer"></i></div>
+        <div class="stat-info">
+          <span class="stat-value">34.6%</span>
+          <span class="stat-label">Click-through rate</span>
+          <span class="stat-change positive"><i class="fa-solid fa-arrow-up"></i> 2.8%</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange"><i class="fa-solid fa-timer"></i></div>
+        <div class="stat-info">
+          <span class="stat-value">2:34</span>
+          <span class="stat-label">Tiempo promedio en página</span>
+          <span class="stat-change positive"><i class="fa-solid fa-arrow-up"></i> 18s</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple"><i class="fa-solid fa-rotate-right"></i></div>
+        <div class="stat-info">
+          <span class="stat-value">$19.0</span>
+          <span class="stat-label">Valor por lead</span>
+          <span class="stat-change positive"><i class="fa-solid fa-arrow-up"></i> $1.2</span>
+        </div>
+      </div>
+    </div>
+    <div class="dashboard-row">
+      <div class="card chart-card" style="flex:2">
+        <div class="card-header"><h3>Conversiones por embudo</h3></div>
+        <canvas id="conversionChart"></canvas>
+      </div>
+      <div class="card" style="flex:1">
+        <div class="card-header"><h3>Fuentes de tráfico</h3></div>
+        <canvas id="trafficChart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Análisis del embudo</h3></div>
+      <div class="funnel-viz" id="funnelViz"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS VIEW -->
+  <section class="view" id="view-settings">
+    <div class="section-header">
+      <h1>Configuración</h1>
+      <p>Gestiona tu cuenta y preferencias.</p>
+    </div>
+    <div class="settings-grid">
+      <div class="card settings-card">
+        <h3><i class="fa-solid fa-user-circle"></i> Perfil</h3>
+        <div class="form-group">
+          <label>Nombre completo</label>
+          <input type="text" class="form-input" value="Ricardo López" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" class="form-input" value="ricardo@ejemplo.com" />
+        </div>
+        <div class="form-group">
+          <label>Empresa</label>
+          <input type="text" class="form-input" value="Mi Empresa S.A." />
+        </div>
+        <button class="btn btn-primary">Guardar cambios</button>
+      </div>
+      <div class="card settings-card">
+        <h3><i class="fa-solid fa-bell"></i> Notificaciones</h3>
+        <div class="toggle-group">
+          <span>Nuevo lead capturado</span>
+          <label class="toggle"><input type="checkbox" checked /><span class="slider"></span></label>
+        </div>
+        <div class="toggle-group">
+          <span>Compra completada</span>
+          <label class="toggle"><input type="checkbox" checked /><span class="slider"></span></label>
+        </div>
+        <div class="toggle-group">
+          <span>Resumen diario</span>
+          <label class="toggle"><input type="checkbox" /><span class="slider"></span></label>
+        </div>
+        <div class="toggle-group">
+          <span>Alertas de conversión</span>
+          <label class="toggle"><input type="checkbox" checked /><span class="slider"></span></label>
+        </div>
+      </div>
+      <div class="card settings-card">
+        <h3><i class="fa-solid fa-plug"></i> Integraciones</h3>
+        <div class="integration-item">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/4/4e/Gmail_Icon.png" alt="Gmail" class="integration-icon" />
+          <span>Gmail</span>
+          <span class="badge-connected">Conectado</span>
+        </div>
+        <div class="integration-item">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/1/1e/Stripe_logo%2C_revised_2016.png" alt="Stripe" class="integration-icon" />
+          <span>Stripe</span>
+          <button class="btn btn-outline btn-sm">Conectar</button>
+        </div>
+        <div class="integration-item">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Mailchimp_Freddie_Icon.svg/1200px-Mailchimp_Freddie_Icon.svg.png" alt="Mailchimp" class="integration-icon" />
+          <span>Mailchimp</span>
+          <button class="btn btn-outline btn-sm">Conectar</button>
+        </div>
+      </div>
+      <div class="card settings-card">
+        <h3><i class="fa-solid fa-shield-halved"></i> Seguridad</h3>
+        <div class="form-group">
+          <label>Contraseña actual</label>
+          <input type="password" class="form-input" placeholder="••••••••" />
+        </div>
+        <div class="form-group">
+          <label>Nueva contraseña</label>
+          <input type="password" class="form-input" placeholder="••••••••" />
+        </div>
+        <button class="btn btn-primary">Actualizar contraseña</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===== MODAL: NEW FUNNEL ===== -->
+<div class="modal-overlay" id="newFunnelModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Crear nuevo embudo</h2>
+      <button class="modal-close" id="closeModal"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <p class="modal-subtitle">Elige una plantilla para comenzar</p>
+      <div class="template-grid">
+        <div class="template-card" data-template="lead">
+          <div class="template-preview tp-lead">
+            <i class="fa-solid fa-envelope-open-text"></i>
+          </div>
+          <h4>Captura de Leads</h4>
+          <p>Landing + Página de gracias</p>
+        </div>
+        <div class="template-card" data-template="sales">
+          <div class="template-preview tp-sales">
+            <i class="fa-solid fa-bag-shopping"></i>
+          </div>
+          <h4>Embudo de Ventas</h4>
+          <p>Landing + Ventas + Checkout + Gracias</p>
+        </div>
+        <div class="template-card" data-template="webinar">
+          <div class="template-preview tp-webinar">
+            <i class="fa-solid fa-video"></i>
+          </div>
+          <h4>Webinar / Evento</h4>
+          <p>Registro + Confirmación + Transmisión</p>
+        </div>
+        <div class="template-card" data-template="product">
+          <div class="template-preview tp-product">
+            <i class="fa-solid fa-rocket"></i>
+          </div>
+          <h4>Lanzamiento</h4>
+          <p>Pre-lanzamiento + Oferta + Upsell</p>
+        </div>
+        <div class="template-card" data-template="blank">
+          <div class="template-preview tp-blank">
+            <i class="fa-solid fa-plus"></i>
+          </div>
+          <h4>Embudo en Blanco</h4>
+          <p>Comienza desde cero</p>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:20px">
+        <label>Nombre del embudo</label>
+        <input type="text" class="form-input" id="funnelNameInput" placeholder="Ej: Embudo de verano 2026" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="cancelModal">Cancelar</button>
+      <button class="btn btn-primary" id="createFunnelBtn">Crear embudo <i class="fa-solid fa-arrow-right"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: FUNNEL DETAIL ===== -->
+<div class="modal-overlay" id="funnelDetailModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2 id="funnelDetailTitle">Nombre del Embudo</h2>
+      <button class="modal-close" id="closeFunnelDetail"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="funnel-steps" id="funnelSteps"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="cancelFunnelDetail">Cerrar</button>
+      <button class="btn btn-primary" data-view="pages" id="editPageBtn">
+        <i class="fa-solid fa-pen"></i> Editar página
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
