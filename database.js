@@ -1,10 +1,108 @@
 // database.js — Esquema SQLite + seed data
-const Database = require('better-sqlite3');
+// Usa node-sqlite3-wasm (sin compilación nativa — compatible con Node 24+)
+const { Database: WasmDB } = require('node-sqlite3-wasm');
 const path = require('path');
 
-const db = new Database(path.join(__dirname, 'database.db'));
+// ── Shim: API 100% compatible con better-sqlite3 ───────────
+function createCompatDB(dbPath) {
+  const raw = new WasmDB(dbPath);
 
-// Habilitar claves foráneas y WAL para mejor rendimiento
+  /**
+   * Normaliza los parámetros para node-sqlite3-wasm.
+   *
+   * better-sqlite3 acepta:
+   *   stmt.run(a, b, c)              → posicionales
+   *   stmt.run({ key: val, … })      → nombrados  (@key / :key / $key en SQL)
+   *
+   * node-sqlite3-wasm acepta:
+   *   run(sql, [a, b, c])            → posicionales
+   *   run(sql, { '@key': val, … })   → nombrados con prefijo explícito
+   */
+  function normalize(sql, args) {
+    if (!args || args.length === 0) return undefined;
+
+    // ── Objeto de parámetros con nombre ──────────────────────
+    if (
+      args.length === 1 &&
+      args[0] !== null &&
+      typeof args[0] === 'object' &&
+      !Array.isArray(args[0])
+    ) {
+      const src = args[0];
+      const out = {};
+      for (const [k, v] of Object.entries(src)) {
+        if (k[0] === '@' || k[0] === ':' || k[0] === '$') {
+          out[k] = v; // ya tiene prefijo
+        } else {
+          // Detectar el prefijo que usa el SQL (@, :, $)
+          const prefix =
+            sql.includes('@' + k) ? '@' :
+            sql.includes(':' + k) ? ':' :
+            sql.includes('$' + k) ? '$' :
+            null;
+          out[prefix ? prefix + k : k] = v;
+        }
+      }
+      return out;
+    }
+
+    // ── Array único → pasarlo directo ────────────────────────
+    if (args.length === 1 && Array.isArray(args[0])) return args[0];
+
+    // ── Múltiples args posicionales ──────────────────────────
+    return Array.from(args);
+  }
+
+  return {
+    pragma(str) {
+      try { raw.run(`PRAGMA ${str}`); } catch (_) {}
+      return this;
+    },
+
+    exec(sql) {
+      raw.exec(sql);
+      return this;
+    },
+
+    prepare(sql) {
+      return {
+        run(...args) {
+          const p = normalize(sql, args);
+          const r = raw.run(sql, p);
+          return {
+            lastInsertRowid: r?.lastInsertRowid ?? 0,
+            changes:         r?.changes         ?? 0,
+          };
+        },
+        get(...args) {
+          const p = normalize(sql, args);
+          return raw.get(sql, p);
+        },
+        all(...args) {
+          const p = normalize(sql, args);
+          return raw.all(sql, p) || [];
+        },
+      };
+    },
+
+    transaction(fn) {
+      return (...args) => {
+        raw.run('BEGIN');
+        try {
+          fn(...args);
+          raw.run('COMMIT');
+        } catch (e) {
+          try { raw.run('ROLLBACK'); } catch (_) {}
+          throw e;
+        }
+      };
+    },
+  };
+}
+
+// ── Crear / abrir la base de datos ─────────────────────────
+const db = createCompatDB(path.join(__dirname, 'database.db'));
+
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
@@ -80,8 +178,8 @@ if (funnelCount === 0) {
   const seedTx = db.transaction(() => seedFunnels.forEach(f => insertFunnel.run(f)));
   seedTx();
 
-  const funnelIds = db.prepare('SELECT id, name FROM funnels').all();
-  const funnelMap = {};
+  const funnelIds  = db.prepare('SELECT id, name FROM funnels').all();
+  const funnelMap  = {};
   funnelIds.forEach(f => { funnelMap[f.name] = f.id; });
 
   const insertContact = db.prepare(`
@@ -90,18 +188,18 @@ if (funnelCount === 0) {
   `);
 
   const seedContacts = [
-    { name:'Ana García',       email:'ana.garcia@email.com',       phone:'+52 55 1234 5678', funnel_name:'Embudo Webinar Julio',  status:'customer', created_at:'2026-03-13 08:30:00' },
-    { name:'Carlos Ruiz',      email:'carlos.ruiz@gmail.com',      phone:'+52 55 9876 5432', funnel_name:'Lanzamiento Curso Pro', status:'lead',     created_at:'2026-03-13 10:15:00' },
-    { name:'María López',      email:'m.lopez@empresa.mx',         phone:'+52 33 4567 8901', funnel_name:'Lead Magnet eBook',     status:'hot',      created_at:'2026-03-12 09:00:00' },
-    { name:'Roberto Sánchez',  email:'roberto.sanchez@hotmail.com',phone:'+52 81 2345 6789', funnel_name:'Membresía Mensual',     status:'cold',     created_at:'2026-03-12 14:20:00' },
-    { name:'Valentina Torres', email:'valen.torres@icloud.com',    phone:'+52 55 6789 0123', funnel_name:'Consultoría Gratuita', status:'lead',     created_at:'2026-03-11 11:00:00' },
-    { name:'Diego Hernández',  email:'diego.hdz@outlook.com',      phone:'+52 55 3456 7890', funnel_name:'Desafío 5 Días',       status:'customer', created_at:'2026-03-11 16:45:00' },
-    { name:'Sofía Martínez',   email:'sofia.mtz@gmail.com',        phone:'+52 33 8901 2345', funnel_name:'Lanzamiento Curso Pro', status:'hot',     created_at:'2026-03-10 09:30:00' },
-    { name:'Miguel Flores',    email:'miguel.flores@email.com',    phone:'+52 81 5678 9012', funnel_name:'Embudo Webinar Julio',  status:'lead',    created_at:'2026-03-10 13:00:00' },
-    { name:'Isabella Ramos',   email:'isa.ramos@empresa.com',      phone:'+52 55 1111 2222', funnel_name:'Lead Magnet eBook',     status:'customer', created_at:'2026-03-09 08:00:00' },
-    { name:'Emilio Vargas',    email:'emilio.v@gmail.com',         phone:'+52 55 3333 4444', funnel_name:'Membresía Mensual',     status:'lead',     created_at:'2026-03-09 10:00:00' },
-    { name:'Luciana Mendoza',  email:'luci.mendo@hotmail.com',     phone:'+52 33 5555 6666', funnel_name:'Consultoría Gratuita', status:'hot',      created_at:'2026-03-08 15:00:00' },
-    { name:'Fernando Castro',  email:'fer.castro@email.mx',        phone:'+52 81 7777 8888', funnel_name:'Desafío 5 Días',       status:'cold',     created_at:'2026-03-08 17:30:00' },
+    { name:'Ana García',       email:'ana.garcia@email.com',        phone:'+52 55 1234 5678', funnel_name:'Embudo Webinar Julio',  status:'customer', created_at:'2026-03-13 08:30:00' },
+    { name:'Carlos Ruiz',      email:'carlos.ruiz@gmail.com',       phone:'+52 55 9876 5432', funnel_name:'Lanzamiento Curso Pro', status:'lead',     created_at:'2026-03-13 10:15:00' },
+    { name:'María López',      email:'m.lopez@empresa.mx',          phone:'+52 33 4567 8901', funnel_name:'Lead Magnet eBook',     status:'hot',      created_at:'2026-03-12 09:00:00' },
+    { name:'Roberto Sánchez',  email:'roberto.sanchez@hotmail.com', phone:'+52 81 2345 6789', funnel_name:'Membresía Mensual',     status:'cold',     created_at:'2026-03-12 14:20:00' },
+    { name:'Valentina Torres', email:'valen.torres@icloud.com',     phone:'+52 55 6789 0123', funnel_name:'Consultoría Gratuita', status:'lead',     created_at:'2026-03-11 11:00:00' },
+    { name:'Diego Hernández',  email:'diego.hdz@outlook.com',       phone:'+52 55 3456 7890', funnel_name:'Desafío 5 Días',       status:'customer', created_at:'2026-03-11 16:45:00' },
+    { name:'Sofía Martínez',   email:'sofia.mtz@gmail.com',         phone:'+52 33 8901 2345', funnel_name:'Lanzamiento Curso Pro',status:'hot',      created_at:'2026-03-10 09:30:00' },
+    { name:'Miguel Flores',    email:'miguel.flores@email.com',     phone:'+52 81 5678 9012', funnel_name:'Embudo Webinar Julio',  status:'lead',     created_at:'2026-03-10 13:00:00' },
+    { name:'Isabella Ramos',   email:'isa.ramos@empresa.com',       phone:'+52 55 1111 2222', funnel_name:'Lead Magnet eBook',     status:'customer', created_at:'2026-03-09 08:00:00' },
+    { name:'Emilio Vargas',    email:'emilio.v@gmail.com',          phone:'+52 55 3333 4444', funnel_name:'Membresía Mensual',     status:'lead',     created_at:'2026-03-09 10:00:00' },
+    { name:'Luciana Mendoza',  email:'luci.mendo@hotmail.com',      phone:'+52 33 5555 6666', funnel_name:'Consultoría Gratuita', status:'hot',      created_at:'2026-03-08 15:00:00' },
+    { name:'Fernando Castro',  email:'fer.castro@email.mx',         phone:'+52 81 7777 8888', funnel_name:'Desafío 5 Días',       status:'cold',     created_at:'2026-03-08 17:30:00' },
   ];
 
   const contactTx = db.transaction(() => {
@@ -136,17 +234,17 @@ if (funnelCount === 0) {
   analyticsTx();
 
   // Settings por defecto
-  const insertSetting = db.prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)`);
+  const insertSetting = db.prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES (@key, @value)`);
   const defaultSettings = [
-    ['profile_name',    'Ricardo López'],
-    ['profile_email',   'ricardo@ejemplo.com'],
-    ['profile_company', 'Mi Empresa S.A.'],
-    ['notif_new_lead',  '1'],
-    ['notif_purchase',  '1'],
-    ['notif_daily',     '0'],
-    ['notif_conversion','1'],
+    { key: 'profile_name',    value: 'Ricardo López'         },
+    { key: 'profile_email',   value: 'ricardo@ejemplo.com'   },
+    { key: 'profile_company', value: 'Mi Empresa S.A.'        },
+    { key: 'notif_new_lead',  value: '1'                     },
+    { key: 'notif_purchase',  value: '1'                     },
+    { key: 'notif_daily',     value: '0'                     },
+    { key: 'notif_conversion',value: '1'                     },
   ];
-  const settingsTx = db.transaction(() => defaultSettings.forEach(([k, v]) => insertSetting.run(k, v)));
+  const settingsTx = db.transaction(() => defaultSettings.forEach(s => insertSetting.run(s)));
   settingsTx();
 
   console.log('✅ Base de datos inicializada con datos de muestra.');
